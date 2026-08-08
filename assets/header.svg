@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300">
+  <defs>
+    <!-- Background Gradients -->
+    <radialGradient id="bg-glow" cx="60%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#161b22" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#0d1117" stop-opacity="1"/>
+    </radialGradient>
+
+    <!-- Beam Gradients -->
+    <linearGradient id="amber-beam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d29922" stop-opacity="0.05"/>
+      <stop offset="60%" stop-color="#e3b341" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#f0f6fc" stop-opacity="1"/>
+    </linearGradient>
+
+    <linearGradient id="blue-beam" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1f6beb" stop-opacity="0.05"/>
+      <stop offset="70%" stop-color="#388bfd" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#58a6ff" stop-opacity="0.9"/>
+    </linearGradient>
+
+    <linearGradient id="red-beam" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#da3633" stop-opacity="0.05"/>
+      <stop offset="70%" stop-color="#f85149" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#ff7b72" stop-opacity="0.9"/>
+    </linearGradient>
+    
+    <!-- Dissipating gradients for the refutation X arms -->
+    <linearGradient id="blue-fade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#388bfd" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#1f6beb" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="red-fade" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f85149" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#da3633" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Glow filters -->
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    
+    <filter id="soft-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Grid Pattern -->
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#21262d" stroke-width="0.75" opacity="0.4"/>
+      <circle cx="0" cy="0" r="1" fill="#30363d" opacity="0.5"/>
+    </pattern>
+
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.8" fill="#30363d" opacity="0.3"/>
+    </pattern>
+  </defs>
+
+  <!-- Base dark background matching GitHub dark theme -->
+  <rect width="1200" height="300" fill="#0d1117" />
+  <rect width="1200" height="300" fill="url(#bg-glow)" />
+
+  <!-- Subtle Technical Grid Overlay -->
+  <rect width="1200" height="300" fill="url(#grid)" />
+  <rect width="1200" height="300" fill="url(#dots)" />
+
+  <!-- Circuit / Trace Accent Lines in Background -->
+  <g stroke="#21262d" stroke-width="1" fill="none" opacity="0.35">
+    <path d="M 80,40 L 260,40 L 310,90 L 580,90" />
+    <path d="M 820,50 L 960,50 L 990,80 L 1120,80" />
+    <path d="M 60,260 L 220,260 L 270,210 L 480,210" />
+    <path d="M 760,250 L 910,250 L 950,210 L 1140,210" />
+    <circle cx="310" cy="90" r="2" fill="#30363d" />
+    <circle cx="270" cy="210" r="2" fill="#30363d" />
+    <circle cx="990" cy="80" r="2" fill="#30363d" />
+    <circle cx="950" cy="210" r="2" fill="#30363d" />
+  </g>
+
+  <!-- Focal Convergence Point Reticle & Measurements (Center at X=680, Y=150) -->
+  <g opacity="0.35">
+    <circle cx="680" cy="150" r="45" fill="none" stroke="#30363d" stroke-width="1" stroke-dasharray="2,4" />
+    <circle cx="680" cy="150" r="75" fill="none" stroke="#21262d" stroke-width="1" stroke-dasharray="4,8" />
+    <line x1="680" y1="60" x2="680" y2="240" stroke="#30363d" stroke-width="0.75" stroke-dasharray="2,4" />
+    <line x1="590" y1="150" x2="770" y2="150" stroke="#30363d" stroke-width="0.75" stroke-dasharray="2,4" />
+    
+    <!-- Reticle corner ticks -->
+    <path d="M 670,105 L 680,105 L 680,95" fill="none" stroke="#8b949e" stroke-width="1"/>
+    <path d="M 690,105 L 680,105 L 680,95" fill="none" stroke="#8b949e" stroke-width="1"/>
+    <path d="M 670,195 L 680,195 L 680,205" fill="none" stroke="#8b949e" stroke-width="1"/>
+    <path d="M 690,195 L 680,195 L 680,205" fill="none" stroke="#8b949e" stroke-width="1"/>
+  </g>
+
+  <!-- CONVERGING BEAMS -->
+  
+  <!-- Beam 1: Deep/Electric Blue Beam (Top-Left -> Convergence point) -->
+  <g>
+    <line x1="-50" y1="-20" x2="680" y2="150" stroke="#388bfd" stroke-width="6" opacity="0.15" filter="url(#soft-glow)" />
+    <polygon points="-50,-40 -50,0 680,150" fill="url(#blue-beam)" opacity="0.25" />
+    <line x1="-50" y1="-20" x2="680" y2="150" stroke="#388bfd" stroke-width="2" opacity="0.85" />
+    <line x1="-50" y1="-20" x2="680" y2="150" stroke="#58a6ff" stroke-width="0.75" filter="url(#glow)" />
+  </g>
+
+  <!-- Beam 2: Muted Crimson / Red Beam (Bottom-Left -> Convergence point) -->
+  <g>
+    <line x1="-50" y1="320" x2="680" y2="150" stroke="#f85149" stroke-width="6" opacity="0.15" filter="url(#soft-glow)" />
+    <polygon points="-50,300 -50,340 680,150" fill="url(#red-beam)" opacity="0.25" />
+    <line x1="-50" y1="320" x2="680" y2="150" stroke="#f85149" stroke-width="2" opacity="0.85" />
+    <line x1="-50" y1="320" x2="680" y2="150" stroke="#ff7b72" stroke-width="0.75" filter="url(#glow)" />
+  </g>
+
+  <!-- ADVERSARIAL REFUTATION SHARP 'X' INTERSECTION & CANCELLATION -->
+  <g>
+    <!-- Sharp Cancellation X markers at convergence node -->
+    <path d="M 663,133 L 697,167 M 663,167 L 697,133" stroke="#f85149" stroke-width="2.5" opacity="0.9" filter="url(#glow)" />
+    <path d="M 666,136 L 694,164 M 666,164 L 694,136" stroke="#f0f6fc" stroke-width="1" />
+    
+    <!-- Dissipation particles around X -->
+    <circle cx="710" cy="128" r="1.5" fill="#ff7b72" opacity="0.8" />
+    <circle cx="725" cy="120" r="1" fill="#ff7b72" opacity="0.5" />
+    <circle cx="710" cy="172" r="1.5" fill="#58a6ff" opacity="0.8" />
+    <circle cx="725" cy="180" r="1" fill="#58a6ff" opacity="0.5" />
+  </g>
+
+  <!-- Beam 3: Amber/Gold Beam (Horizontal Left -> Convergence -> CLEAN PASSTHROUGH) -->
+  <g>
+    <polygon points="-50,138 -50,162 680,150" fill="url(#amber-beam)" opacity="0.25" />
+    <line x1="-50" y1="150" x2="680" y2="150" stroke="#d29922" stroke-width="3" opacity="0.85" />
+    <line x1="-50" y1="150" x2="680" y2="150" stroke="#e3b341" stroke-width="1" filter="url(#glow)" />
+  </g>
+
+  <!-- CLEAN PASSTHROUGH BEAM (Continues past intersection cleanly to confirmed finding) -->
+  <g>
+    <!-- Glowing beam continuation -->
+    <line x1="680" y1="150" x2="980" y2="150" stroke="#e3b341" stroke-width="8" opacity="0.15" filter="url(#soft-glow)" />
+    <line x1="680" y1="150" x2="980" y2="150" stroke="#d29922" stroke-width="2.5" />
+    <line x1="680" y1="150" x2="980" y2="150" stroke="#f0f6fc" stroke-width="1" filter="url(#glow)" />
+    
+    <!-- Precision alignment ticks along pass-through line -->
+    <line x1="750" y1="145" x2="750" y2="155" stroke="#e3b341" stroke-width="1" opacity="0.6" />
+    <line x1="830" y1="145" x2="830" y2="155" stroke="#e3b341" stroke-width="1" opacity="0.6" />
+    <line x1="910" y1="145" x2="910" y2="155" stroke="#e3b341" stroke-width="1" opacity="0.6" />
+  </g>
+
+  <!-- CONFIRMED FINDING ENDPOINT (At X=980, Y=150) -->
+  <g filter="url(#glow)">
+    <!-- Target Concentric Circles -->
+    <circle cx="980" cy="150" r="18" fill="none" stroke="#d29922" stroke-width="1" stroke-dasharray="3,3" opacity="0.7" />
+    <circle cx="980" cy="150" r="12" fill="#161b22" stroke="#e3b341" stroke-width="1.5" />
+    <circle cx="980" cy="150" r="5" fill="#f0f6fc" />
+    
+    <!-- Crisp Vector Checkmark Tag next to endpoint -->
+    <g transform="translate(1008, 136)">
+      <rect x="0" y="0" width="28" height="28" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1" />
+      <rect x="0" y="0" width="28" height="28" rx="6" fill="none" stroke="#238636" stroke-width="1" opacity="0.8" />
+      <!-- Solid Green Checkmark -->
+      <path d="M 7,14 L 12,19 L 21,9" fill="none" stroke="#3fb950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  </g>
+
+  <!-- Focal Intersection Spark Node -->
+  <circle cx="680" cy="150" r="4" fill="#f0f6fc" filter="url(#glow)" />
+  <circle cx="680" cy="150" r="8" fill="none" stroke="#f0f6fc" stroke-width="0.75" opacity="0.8" />
+
+  <!-- Subtle Corner Frame Tech Accents -->
+  <g stroke="#30363d" stroke-width="1" fill="none" opacity="0.6">
+    <path d="M 20,40 L 20,20 L 40,20" />
+    <path d="M 1160,20 L 1180,20 L 1180,40" />
+    <path d="M 20,260 L 20,280 L 40,280" />
+    <path d="M 1160,280 L 1180,280 L 1180,260" />
+  </g>
+</svg>
