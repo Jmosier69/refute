@@ -43,7 +43,9 @@ The full design record (what was absorbed from where, and the reasoning behind e
 | **C: integration sweep** (`--sweep`) | The union diff of everything merged since a marker: do independently-merged PRs still agree with each other? | merges since marker |
 | **D: security-only** (`--security`) | Any of the above, security/concurrency/contracts only, at max depth | n/a |
 
-Every applicable angle runs in parallel, each finding is scored (confidence × impact, with a mode-specific floor), survivors go through independent adversarial refutation, and the result gets reported: CONFIRMED or PLAUSIBLE findings only, ranked, axis-separated (spec-side findings never get reranked against standards-side ones). Full mechanics, every angle brief, and the exact scoring gates are in [`deep-review/SKILL.md`](./deep-review/SKILL.md).
+Every applicable angle runs in parallel, each finding is scored (confidence × impact, with a mode-specific floor), and survivors go through independent adversarial refutation. In the pre-merge gate (Mode B, plus anywhere you pass `--amplify`), each finding that survives is then **amplified**: an agent restates the defect as an abstract rule and goes looking for other instances of it — the other six fields on the same model, the other branch of the same conditional, the same rule mirrored at a layer where the semantics differ. A defect fixed in one place is routinely still live one field over, and nobody re-greps for their own bug. Siblings are scored and refuted like anything else, not trusted for being siblings.
+
+The result gets reported: CONFIRMED or PLAUSIBLE findings only, ranked, and separated into three axes that are never reranked against each other (spec-side, standards-side, sibling). Full mechanics, every angle brief, and the exact scoring gates are in [`deep-review/SKILL.md`](./deep-review/SKILL.md).
 
 ## Install
 
@@ -60,6 +62,8 @@ ln -s "$(pwd)/refute/deep-review" ~/.claude/skills/deep-review
 
 Then just run `/deep-review` (or `/deep-review --pr 42`, etc.) inside Claude Code.
 
+If you symlinked, you're tracking `main` — what changed and when is in [`CHANGELOG.md`](./CHANGELOG.md), dated and tagged.
+
 **Cursor, Kimi Code, Codex, and others:** my own workflow is to keep the skill in one place and symlink it into whatever config file each agent expects. Exact directory conventions vary by tool and version, so this repo doesn't hardcode a path that might be wrong for your setup. Point your agent's skill/rule loader at `deep-review/SKILL.md`. **PRs pinning down the exact install path for a specific agent are welcome**, see Contributing.
 
 ## Usage
@@ -71,6 +75,8 @@ Then just run `/deep-review` (or `/deep-review --pr 42`, etc.) inside Claude Cod
 | `/deep-review --sweep --since v1.2.0` | Integration sweep since a tag/ref |
 | `/deep-review --security` | Security-only pass |
 | `/deep-review --fix` | Apply CONFIRMED findings (Modes A/B only), then re-review the fix itself |
+| `/deep-review --amplify` | Also hunt for siblings of each confirmed finding (already on in Mode B) |
+| `/deep-review --pr 42 --no-amplify` | Skip the sibling hunt in Mode B |
 | `/deep-review --min-impact low` | Override the mode's default impact floor |
 
 ### Flags reference
@@ -80,7 +86,9 @@ Then just run `/deep-review` (or `/deep-review --pr 42`, etc.) inside Claude Cod
 | `--pr [N]` | a PR number, or omitted to use the current branch's PR | Switches to Mode B (pre-prod gate) | `deep-review/SKILL.md` §1 |
 | `--sweep [--since <ref\|date>]` | a git ref, tag, or date | Switches to Mode C (integration sweep) | `deep-review/SKILL.md` §1 |
 | `--security` | n/a | Switches to Mode D (security-only, max depth) | `deep-review/SKILL.md` §1 |
-| `--fix` | n/a | Applies CONFIRMED findings (Modes A/B only), then re-reviews the fix itself | `deep-review/SKILL.md` §11 |
+| `--fix` | n/a | Applies CONFIRMED findings (Modes A/B only), then re-reviews the fix itself — and, in Mode A, amplifies the findings it fixed | `deep-review/SKILL.md` §12 |
+| `--amplify` | n/a | Turns sibling amplification on in Modes A, C, and D. Already on in Mode B | `deep-review/SKILL.md` §8 |
+| `--no-amplify` | n/a | Turns sibling amplification off in every mode, including the Mode A `--fix` path. Beats `--amplify` if both are passed | `deep-review/SKILL.md` §8 |
 | `--min-impact` | `critical` `high` `medium` `medium-low` `low` | Overrides the mode's default impact floor | `deep-review/SKILL.md` §6 |
 
 ## Tested on
@@ -96,11 +104,15 @@ It has **not** been run on Codex yet. The pipeline is plain markdown with no Cla
 
 ## Cost, read before running
 
-This is not cheap. A full Mode B (pre-merge gate) run is roughly 40-60 agent calls: 14 angle agents, ~30 scorers, ~11 refuters. **Don't run this if you're not on at least a Max-tier plan (or your API budget isn't a concern).** It's built to be the *last* gate before a PR, run once you already believe the code is ready, not a first-pass linter you run on every save.
+This is not cheap. A full Mode B (pre-merge gate) run is roughly **65-95 agent calls**: 14 angle agents, ~30 scorers, ~11 refuters, plus sibling amplification (one agent per confirmed finding, and a scorer and refuter for each sibling it turns up). Amplification accounts for roughly 25-35 of those and is the part you can turn off with `--no-amplify`, which puts you back at 40-60. Its ceiling is bounded and knowable before you run: confirmed findings × 5.
+
+**Don't run this if you're not on at least a Max-tier plan (or your API budget isn't a concern).** It's built to be the *last* gate before a PR, run once you already believe the code is ready, not a first-pass linter you run on every save. That's also why amplification defaults on only in Mode B: Mode A runs mid-flight and has to stay cheap and quiet, so it costs nothing extra unless you pass `--amplify`.
 
 ## Customize to your stack
 
-A lot of what I build runs on Laravel, so a few of the built-in "detector" checks (in `deep-review/SKILL.md` §8) are Laravel/Blade/Alpine.js-specific quirks I've actually hit (real, not hypothetical). That said, I run this skill on non-Laravel codebases just as often; those detectors just won't fire there. If you want detectors tuned to your own stack, that section is designed to be edited: fork it, or contribute your own.
+A lot of what I build runs on Laravel, so a few of the built-in "detector" checks (in `deep-review/SKILL.md` §9) are Laravel/Blade/Alpine.js-specific quirks I've actually hit (real, not hypothetical). They sit under a heading that says so, and they're there as worked examples of the shape a detector takes — they just won't fire on a non-Laravel codebase, which is most of what I run this on anyway. That section is designed to be edited: fork it, or contribute your own.
+
+Detectors and suppressors that were only meaningful inside one codebase have been stripped out rather than shipped. A suppressor in particular is an instruction to your reviewer to stay quiet about something, and one derived from someone else's environment is worse than no suppressor at all.
 
 Spec discovery (§3) checks whatever issue-tracker MCP servers you have connected (Jira, Linear, ClickUp, Asana, GitHub Issues, etc.) rather than assuming one; it works with whatever you've already wired up.
 
@@ -109,6 +121,7 @@ Spec discovery (§3) checks whatever issue-tracker MCP servers you have connecte
 - **Advisory only, never blocking.** This emits a verdict; it never acts on one. A false positive must never be able to block a good merge.
 - **Never re-litigates a finding you've already rejected.** Dismissals persist outside the repo (`~/.claude/projects/<project>/reviews/`, never committed; a findings history in the codebase is a roadmap for anyone with read access).
 - **A fix is not automatically trusted.** `--fix` re-reviews the fix diff itself before accepting it; a fix that introduces its own confirmed defect gets reverted, not shipped.
+- **A finding is one instance of a rule.** Where amplification is on, every confirmed finding gets searched outward for its siblings, and the search is forbidden from using the finding's own wording — searching the phrasing you already have only ever finds what you already found. A sibling that lands outside your diff is reported, never auto-fixed, and never blocks a merge — it's a defect in code your change didn't touch. One that lands *inside* it is just an ordinary finding, with full standing: which agent found it doesn't change what it is.
 - **On Claude Code specifically, this never escalates to a stronger model automatically.** When a finding is genuinely contested, the review stops and prints a ready-to-paste prompt for you to run that escalation yourself, in a context you control, rather than silently spawning it. (This one behavior assumes a Claude-model-tiered setup; if you're running this on a different agent, adapt or ignore it; see Contributing.)
 
 Full reasoning for every non-obvious decision (including what was deliberately *not* built) is in [`deep-review/DESIGN.md`](./deep-review/DESIGN.md).
