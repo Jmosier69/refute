@@ -77,7 +77,11 @@ For each: state whether the flag is live, dead, or half-removed, and what breaks
 
 - Mode C's floor is **high (61)** — a wide window will surface pre-existing issues, and without a
   high floor the report floods.
-- The floor exemptions still apply: collateral deletions and missing slice layers surface anyway.
+- The floor exemptions still apply against this default floor: collateral deletions, missing slice
+  layers, and `sibling:` findings from amplification all surface anyway. An explicit `--min-impact`
+  overrides all three — see `SKILL.md` §6.
+- Amplification is off in Mode C unless `--amplify` is passed. At a 61 floor over a wide window it
+  is the most expensive place to turn on; turn it on deliberately.
 - Say how many merges and files are in the window. If it exceeds what can be reviewed honestly,
   **narrow the window and say so** rather than sampling silently. A sweep that quietly skipped
   half the diff is worse than one that reported a smaller window.
