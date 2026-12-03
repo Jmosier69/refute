@@ -10,8 +10,7 @@ Run these four in place of `historical-context`, alongside the standard roster.
 
 ---
 
-## cross-pr-drift *(Opus)*
-
+## cross-pr-drift
 Two or more merges in the window that touched the same contract, independently, without knowing
 about each other.
 
@@ -29,8 +28,7 @@ Look for:
 For each: name **both** PRs and quote the two hunks side by side. The finding is the disagreement,
 not either hunk alone.
 
-## duplicate-arrival *(Opus)*
-
+## duplicate-arrival
 The same capability implemented twice, arriving via different PRs — neither author aware of the
 other.
 
@@ -42,8 +40,7 @@ Report which one is authoritative and which should be collapsed into it, and fla
 divergence between them, because that divergence is a live bug wherever the two are used
 interchangeably.
 
-## seam-consistency *(Opus)*
-
+## seam-consistency
 The codebase declares architectural rules — in ADRs, `CONTEXT.md`, or a doc comment. Check the
 window's merges against them.
 
@@ -59,8 +56,7 @@ Look for:
 Quote the rule and the violating hunk. If a rule was deliberately superseded, the finding is that
 **the doc was not updated** — say that instead.
 
-## flag-accumulation *(Sonnet)*
-
+## flag-accumulation
 Feature flags and config toggles added across the window and never resolved.
 
 Look for: flags added in the window with only one branch implemented; flags whose removal plan

@@ -6,8 +6,8 @@ diff is evidence that someone is working in this area right now. This stage look
 The failure it exists to prevent: a defect is found, fixed, and the same defect one field over is
 never looked for. The fix ships and the sibling ships with it.
 
-You receive **one CONFIRMED finding** — its claim, its **category**, its location, its diff hunk,
-the repo standards, and the dismissal list. You do not receive the other findings.
+You receive **one CONFIRMED finding** — its claim, its **category**, its location, and the path
+of the run's context file, which lists the repo standards and the dismissal list. You do not receive the other findings.
 
 **Reading the dismissal list.** Every entry is typed. Only `not-real` entries invalidate anything:
 if your restated rule (Step 1) matches the `rule` stored on a `not-real` entry, stop — report the

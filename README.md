@@ -104,9 +104,11 @@ It has **not** been run on Codex yet. The pipeline is plain markdown with no Cla
 
 ## Cost, read before running
 
-This is not cheap. A full Mode B (pre-merge gate) run is roughly **65-95 agent calls**: 14 angle agents, ~30 scorers, ~11 refuters, plus sibling amplification (one agent per confirmed finding, and a scorer and refuter for each sibling it turns up). Amplification accounts for roughly 25-35 of those and is the part you can turn off with `--no-amplify`, which puts you back at 40-60. Its ceiling is bounded and knowable before you run: confirmed findings × 5.
+This is not cheap, though it is about half what it was. A full Mode B (pre-merge gate) run is roughly **30-40 agent calls** (an estimate from the shape of the pipeline, not a measurement): up to 14 angle agents, one scorer for the whole finding list, one refuter per file with surviving findings, plus sibling amplification (one agent per confirmed finding, then one scorer and a few refuters for all the siblings together). Amplification accounts for roughly 10-15 of those and is the part you can turn off with `--no-amplify`, which puts you at 20-25. Its ceiling is bounded and knowable before you run: confirmed findings × 5.
 
-**Don't run this if you're not on at least a Max-tier plan (or your API budget isn't a concern).** It's built to be the *last* gate before a PR, run once you already believe the code is ready, not a first-pass linter you run on every save. That's also why amplification defaults on only in Mode B: Mode A runs mid-flight and has to stay cheap and quiet, so it costs nothing extra unless you pass `--amplify`.
+The skill names no model. Every stage runs in a sub-agent on whatever model your agent uses by default, so what a run costs depends on that model.
+
+**Don't run this on a small plan or a tight API budget.** It's built to be the *last* gate before a PR, run once you already believe the code is ready, not a first-pass linter you run on every save. That's also why amplification defaults on only in Mode B: Mode A runs mid-flight and has to stay cheap and quiet, so it costs nothing extra unless you pass `--amplify`.
 
 ## Customize to your stack
 
@@ -119,16 +121,17 @@ Spec discovery (§3) checks whatever issue-tracker MCP servers you have connecte
 ## Design philosophy
 
 - **Advisory only, never blocking.** This emits a verdict; it never acts on one. A false positive must never be able to block a good merge.
-- **Never re-litigates a finding you've already rejected.** Dismissals persist outside the repo (`~/.claude/projects/<project>/reviews/`, never committed; a findings history in the codebase is a roadmap for anyone with read access).
+- **Never re-litigates a finding you've already rejected.** Dismissals persist outside the repo (`~/.agents/reviews/<project>/`, never committed; a findings history in the codebase is a roadmap for anyone with read access).
 - **A fix is not automatically trusted.** `--fix` re-reviews the fix diff itself before accepting it; a fix that introduces its own confirmed defect gets reverted, not shipped.
 - **A finding is one instance of a rule.** Where amplification is on, every confirmed finding gets searched outward for its siblings, and the search is forbidden from using the finding's own wording — searching the phrasing you already have only ever finds what you already found. A sibling that lands outside your diff is reported, never auto-fixed, and never blocks a merge — it's a defect in code your change didn't touch. One that lands *inside* it is just an ordinary finding, with full standing: which agent found it doesn't change what it is.
-- **On Claude Code specifically, this never escalates to a stronger model automatically.** When a finding is genuinely contested, the review stops and prints a ready-to-paste prompt for you to run that escalation yourself, in a context you control, rather than silently spawning it. (This one behavior assumes a Claude-model-tiered setup; if you're running this on a different agent, adapt or ignore it; see Contributing.)
+- **Escalation is never automatic.** When a finding is genuinely contested, the review stops and prints a ready-to-paste prompt for you to run yourself, in a fresh session on whatever model you judge strongest, rather than silently spawning it.
+- **No model is named.** Every stage is "spawn a sub-agent"; your agent's default model does the work. It runs the same on a hosted model or an open-weight one.
 
 Full reasoning for every non-obvious decision (including what was deliberately *not* built) is in [`deep-review/DESIGN.md`](./deep-review/DESIGN.md).
 
 ## Contributing
 
-I built this for myself because nothing else was exactly what I wanted, and I'm sharing it because someone with enough experience to be looking for a code review skill in the first place is exactly the kind of person who'll want to tweak it. Fork it, strip it, retune the model table, adapt the Claude-specific bits for your agent of choice: MIT means you don't need permission for any of that.
+I built this for myself because nothing else was exactly what I wanted, and I'm sharing it because someone with enough experience to be looking for a code review skill in the first place is exactly the kind of person who'll want to tweak it. Fork it, strip it, retune the gates, adapt it for your agent of choice: MIT means you don't need permission for any of that.
 
 If you get this running cleanly on Codex, Cursor, or Kimi Code and want to document the exact install path, or you tune the detectors for a different stack, PRs are welcome.
 
