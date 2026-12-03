@@ -7,6 +7,48 @@ by symlink you track `main`, so merging **is** releasing.
 
 ---
 
+## 2026-12-03
+
+Two goals: run on any agent and any model, and cost about half as much without giving up
+refutation. Call counts below are estimates from the shape of the pipeline, not measurements.
+
+### Changed
+
+- **No model is named anywhere.** The model table is gone, and so is every per-angle and per-stage
+  model label. Each stage says "spawn a sub-agent" and runs on the host's default model.
+- **The "never spawn" hard rule is now the escalation rule.** It no longer names a model: the
+  review never escalates on its own, and the escalation block tells you to open a fresh session on
+  the strongest model you have.
+- **One scorer per run, not one per finding** (`SKILL.md` §6). It reads the diff once and returns
+  `number confidence impact` per finding. About 30 calls become 1–2.
+- **One refuter per file, not one per finding** (`SKILL.md` §7). Still claims only, still every
+  surviving finding, each claim judged on its own, at most 6 claims per refuter. About 11 calls
+  become about 5.
+- **Siblings from all amplifiers are pooled** and go through one scorer and per-file refuters
+  together, instead of a scorer and refuter each.
+- **Shared context is written once** to a temp file outside the repo and passed to agents by path
+  (`SKILL.md` §2), instead of being pasted into every brief.
+- **Duplicate findings are merged before scoring** (`SKILL.md` §5), after the dismissal check.
+- **Agents reply in a fixed short format** (`references/angles.md`): one entry per finding, no
+  preamble.
+- **`--fix` re-review is one agent per angle**, covering every fix that angle raised, instead of
+  one per fix.
+- **`SKILL.md` is about a quarter shorter** (25.0 KB to 19.1 KB). Rationale that was repeated from `DESIGN.md` now lives only
+  there. No rule was dropped.
+- **Reviews folder is `~/.agents/reviews/<project-slug>/`.** An existing
+  `~/.claude/projects/<project-slug>/reviews/` folder keeps being used, so earlier dismissals
+  still apply.
+- **Reporting falls back to markdown** when the host has no native review UI.
+- **`AGENTS.md`** is read as a standards doc alongside `CLAUDE.md`.
+- Typical Mode B run: roughly 30–40 agent calls with amplification (was 65–95), 20–25 without (was
+  40–60).
+
+### Removed
+
+- **The model table** and the per-stage model override it implied.
+
+---
+
 ## 2026-08-10
 
 ### Added

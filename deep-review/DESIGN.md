@@ -73,22 +73,56 @@ it gets ignored; Mode B runs once, right before merge, so it can afford to surfa
 operator triage it in one sitting. Amplification is gated on the same logic — default-on in B,
 opt-in everywhere else.
 
-**Reports live outside the repo.** `~/.claude/projects/<project>/reviews/`. A committed findings
-history travels to GitHub and is a roadmap for anyone with read access. Durability is worth
-having; putting it in the codebase is not. Local-only does not defend against a compromised
-laptop; it defends against repo read access, which is the actual threat described.
+**Reports live outside the repo.** `~/.agents/reviews/<project>/` (an existing
+`~/.claude/projects/<project>/reviews/` folder keeps being used, so earlier dismissals are not
+lost). A committed findings history travels to GitHub and is a roadmap for anyone with read
+access. Durability is worth having; putting it in the codebase is not. Local-only does not defend
+against a compromised laptop; it defends against repo read access, which is the actual threat
+described.
 
-**Fable is never spawned.** Not as a sub-agent, not at any tier, not under any flag. When a
-finding warrants a stronger independent read, the review **stops and prints a ready-to-paste
-prompt** so you run Fable in a fresh context you control.
+**Escalation is never automatic.** When a finding warrants a stronger independent read, the review
+**stops and prints a ready-to-paste prompt** so you run it yourself, in a fresh session, on
+whatever model you judge strongest. The skill never picks that model and never starts that session.
 
-**Refuter is Opus, with independence by construction.** With Fable excluded, finder and refuter
-share a model, so their errors correlate. Mitigated structurally: the refuter receives only the
-*claim*, never the finder's reasoning, runs in a fresh context, and is instructed to default to
-refuted when uncertain. Weaker than model diversity. Documented rather than hidden.
+**No model is named anywhere.** The skill used to carry a table assigning a named model to each
+stage. That only works on one vendor's agent, and the skill runs on several, including open-weight
+models. Every stage now says "spawn a sub-agent" and the host's default model does the work. The
+cost of this is that the cheap stages can no longer be pushed to a cheap model from inside the
+skill; the batching below recovers more than that lost.
 
-**Fixed model table, no runtime overrides.** One table at the top of the skill. Retuning happens
-in one place when models change.
+**Refuter independence comes from construction, not from a different model.** Finder and refuter
+may well be the same model, so their errors can correlate. Mitigated structurally: the refuter
+receives only the *claim*, never the finder's reasoning, the scores, or the angle that raised it;
+it runs in a fresh context; and it is instructed to default to refuted when uncertain. Weaker than
+model diversity. Documented rather than hidden.
+
+**One scorer for the whole run, not one per finding.** Scoring is two integers against fixed
+anchors. Run per finding, it was the largest stage by call count (about 30 calls), and every one of
+those calls re-read the same diff to produce two numbers. One scorer reads the diff once and scores
+the list. Each finding is still scored on its own; what is lost is only that scores are no longer
+blind to one another, which matters little for a stage whose output is a threshold test.
+
+**One refuter per file, not one per finding.** Refutation is the stage that makes this skill worth
+running, so it still covers every finding that survives scoring. What changed is the grouping:
+findings in the same file go to one refuter, which reads that file's code once instead of once per
+claim. Three things protect the quality: it still receives claims only; it is told to judge each
+claim on its own, since one being true is not evidence for another; and a group is capped at six
+claims so no refuter is skimming. The known risk is a refuter going easier on the fourth claim
+after confirming three. If refutation quality drops, lower the cap before anything else.
+
+**Shared context is written once and passed by path.** The standards paths, spec, suppressors and
+dismissals are the same for every agent. Pasting them into fourteen briefs made the coordinator
+write the same text fourteen times. It now writes one temp file outside the repo and each brief
+carries the path.
+
+**Duplicates are merged before scoring.** Several angles routinely report the same defect (a
+swallowed error is both `correctness` and `error-handling`). Each duplicate used to buy its own
+scorer and refuter. Dismissals are checked before the merge, because a dismissal's fingerprint
+includes the category and the merge keeps only one.
+
+**Agents answer in a fixed, short format.** Finders return one entry per finding and nothing else;
+the scorer returns three numbers a line; refuters return a line per claim. The coordinator reads
+every reply, so a reply's length is paid for twice.
 
 **Deletions, missing slice layers, and siblings bypass the impact floor.** All three are findings
 whose true cost is invisible in the diff. The bypass is against a mode's *default* floor only —
@@ -113,10 +147,11 @@ parent's verdict. Each is independently scored and independently refuted, and it
 fresh — a sibling can easily be worse than its parent, since the parent is merely the instance that
 happened to be in the diff.
 
-**The amplifier is Opus, and must read every candidate before proposing it.** Counter to the
-instinct that search is mechanical work for a cheap model: everything the amplifier proposes buys a
-Sonnet scorer and an Opus refuter downstream, so over-generation is more expensive than accuracy.
-A speculative "check these files" list is exactly the shape that over-generates.
+**The amplifier must read every candidate before proposing it.** Everything the amplifier proposes
+buys scoring and refutation downstream, so over-generation is more expensive than accuracy. A
+speculative "check these files" list is exactly the shape that over-generates. Amplifiers stay one
+per confirmed finding: each one is a search, and a search does not batch the way a verdict does.
+Their siblings are pooled and go through one scorer and per-file refuters together.
 
 **Depth 1, capped at 5.** The axis walk is already breadth-first over peers, so a second round
 mostly re-treads the same ground from a different starting point. Depth 1 with a per-finding cap
@@ -200,21 +235,35 @@ written; a genuinely new failure in a known-flaky file must not be waved through
 
 ## Cost
 
-A Mode B run without amplification is roughly 40–60 agent calls: 14 angle agents (8 Opus, 6
-Sonnet), ~30 Sonnet scorers, ~11 Opus refuters. Amplification is default-on in Mode B and adds one
-Opus amplifier per confirmed finding, plus a scorer and refuter for each sibling that survives
-inspection — roughly **+25 to +35 calls, for a typical total of 65–95**. The ceiling is bounded:
-confirmed findings × 5 candidates.
+These are estimates from the shape of the pipeline, not measurements.
 
-Mode A is materially lighter: gated angles, a higher floor, and no amplification unless asked. The
-scorer stage is the volume stage and the obvious place to drop to Haiku if cost matters.
+A Mode B run without amplification is roughly **20–25 agent calls**: up to 14 angle agents, 1–2
+scorers, and one refuter per file with surviving findings (about 5). Before batching the same run
+was 40–60 calls, most of them scorers and refuters each re-reading the diff.
+
+Amplification is default-on in Mode B and adds one amplifier per confirmed finding, then one
+scorer and a few per-file refuters for all siblings together — roughly **+10 to +15 calls, for a
+typical total of 30–40** (previously 65–95). The ceiling is bounded: confirmed findings × 5
+candidates.
+
+Mode A is materially lighter: gated angles, a higher floor, and no amplification unless asked.
+
+What remains expensive is the fan-out: fourteen agents each reading the diff. That is deliberate.
+Grouping angles into fewer agents is the next cut available and was declined, because one angle
+per agent is where the findings come from.
 
 ## Deliberately not built
 
 - **Blocking / hard verdicts**: advisory only, by decision.
 - **PR write-back**: `review-pr` could post inline comments; declined in favour of advisory-only.
-- **Per-stage model override flags**: too much surface for something rarely changed.
-- **Terminal markdown report**: the native UI is the surface; files are memory behind it.
+- **Per-stage model selection**: the skill names no model, by decision (above).
+- **Grouping angles into fewer agents**: the largest remaining saving, declined to protect finding
+  quality. Revisit if the fan-out cost is still too high after batching.
+- **Finders scoring their own findings**: would remove the scorer stage, but a finder is the worst
+  judge of its own finding.
+- **Skipping refutation for low-impact findings**: every reported finding is refuted.
+- **A terminal markdown report where a review UI exists**: the native UI is the surface when the
+  host has one; markdown is the fallback when it does not. Files are memory behind either.
 - **Diff-triggered reachability analysis**: expanding the pre-fan-out review surface from the diff
   to its unchanged dependents. Declined in favour of finding-triggered amplification, which costs
   an addend rather than a multiplier. Revisit if confirmed findings turn out to under-sample the
